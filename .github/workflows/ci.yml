@@ -53,3 +53,17 @@ jobs:
         run: |
           python3 .github/scripts/report.py --context "unit / typescript" --junit typescript/reports/junit.xml --istanbul typescript/coverage/coverage-summary.json
           python3 .github/scripts/report.py --context "unit / python" --junit python/reports/junit.xml --cobertura python/reports/coverage.xml
+
+  dependency-review:
+    name: dependency-review
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
+        with:
+          fail-on-severity: high
+          comment-summary-in-pr: on-failure
