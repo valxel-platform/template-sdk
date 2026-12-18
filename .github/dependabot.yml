@@ -4,6 +4,10 @@ updates:
     directory: /typescript
     schedule: { interval: weekly }
     cooldown: { default-days: 7 }
+    ignore:
+      # openapi-typescript 7 needs TypeScript 5 (a peer dependency); drop this when it supports 7.
+      - dependency-name: typescript
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: uv
     directory: /python
     schedule: { interval: weekly }
