@@ -1,0 +1,36 @@
+{
+  "name": "@example/sdk",
+  "version": "0.1.0",
+  "license": "MIT",
+  "type": "module",
+  "description": "The TypeScript client for the product's public API, generated from api/openapi.yaml.",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "generate": "openapi-typescript ../api/openapi.yaml -o src/schema.d.ts",
+    "build": "npm run generate && tsc -p tsconfig.build.json && cp src/schema.d.ts dist/",
+    "test": "npm run generate && vitest run --coverage",
+    "typecheck": "npm run generate && tsc --noEmit",
+    "format:check": "prettier --check ."
+  },
+  "dependencies": {
+    "openapi-fetch": "0.17.0"
+  },
+  "devDependencies": {
+    "@vitest/coverage-v8": "5.1.2",
+    "openapi-typescript": "7.13.0",
+    "prettier": "3.10.2",
+    "typescript": "5.9.3",
+    "vitest": "5.1.2"
+  }
+}

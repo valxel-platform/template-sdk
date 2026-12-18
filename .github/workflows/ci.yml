@@ -1,0 +1,55 @@
+# Required check on the default branch: unit (and CodeQL, from default setup). Both clients are
+# generated from api/openapi.yaml on every run, so a change to the contract is built and tested here.
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  merge_group:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+env:
+  REPORT_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+
+jobs:
+  unit:
+    name: unit
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      statuses: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: typescript/package-lock.json
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+      - name: TypeScript
+        working-directory: typescript
+        run: npm ci && npm run format:check && npm run typecheck && npm test && npm run build
+      - name: Python
+        working-directory: python
+        run: |
+          uv sync --locked
+          uv run ruff check . && uv run ruff format --check . && uv run mypy
+          uv run pytest
+          uv build
+      - name: Report results
+        if: ${{ !cancelled() }}
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          python3 .github/scripts/report.py --context "unit / typescript" --junit typescript/reports/junit.xml --istanbul typescript/coverage/coverage-summary.json
+          python3 .github/scripts/report.py --context "unit / python" --junit python/reports/junit.xml --cobertura python/reports/coverage.xml

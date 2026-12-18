@@ -1,0 +1,46 @@
+[project]
+name = "example-sdk"
+version = "0.1.0"
+description = "The Python client for the product's public API, with models generated from api/openapi.yaml."
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.11"
+dependencies = ["httpx>=0.28,<1", "pydantic>=2.10,<3"]
+
+[dependency-groups]
+dev = ["pytest==9.2.0", "pytest-cov==7.1.0", "ruff==0.17.8", "mypy==2.5.0"]
+
+[build-system]
+requires = ["hatchling==1.33.0", "datamodel-code-generator==0.113.0"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.hooks.custom]
+path = "hatch_build.py"
+
+[tool.hatch.build.targets.sdist.force-include]
+"../api/openapi.yaml" = "api/openapi.yaml"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/example_sdk"]
+artifacts = ["src/example_sdk/models.py"]
+
+[tool.pytest.ini_options]
+addopts = "--cov=example_sdk --cov-branch --cov-report=term-missing --cov-report=xml:reports/coverage.xml --cov-fail-under=90 --junitxml=reports/junit.xml"
+
+[tool.coverage.run]
+omit = ["*/models.py"]
+
+[tool.ruff]
+line-length = 110
+extend-exclude = ["src/example_sdk/models.py"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "S"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S101", "S105", "S106"]
+
+[tool.mypy]
+strict = true
+files = ["src", "tests"]
+exclude = ["models\\.py$"]

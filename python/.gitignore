@@ -1,0 +1,6 @@
+.venv/
+__pycache__/
+reports/
+dist/
+src/example_sdk/models.py
+.coverage

@@ -1,0 +1,4 @@
+dist/
+coverage/
+reports/
+src/schema.d.ts

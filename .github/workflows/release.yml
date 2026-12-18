@@ -1,0 +1,48 @@
+# Publishes both clients when a version tag (v1.2.3) is pushed, with trusted publishing: npm and PyPI
+# trust this workflow in this repository (set up once on each registry), so no token is stored
+# anywhere. Off until the product sets the repository variable PUBLISH_SDK to true, so a product that
+# copies the template doesn't publish the example.
+name: release
+
+on:
+  push:
+    tags: ["v*.*.*"]
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    if: vars.PUBLISH_SDK == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: release # a person approves each release (required reviewers on the environment)
+    permissions:
+      contents: read
+      id-token: write # the OIDC token npm and PyPI trust; nothing else
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          registry-url: https://registry.npmjs.org
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+      - name: The tag matches both packages' versions
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          test "v$(node -p 'require("./typescript/package.json").version')" = "$TAG"
+          test "v$(grep -m1 '^version' python/pyproject.toml | cut -d'"' -f2)" = "$TAG"
+      - name: npm
+        working-directory: typescript
+        run: |
+          npm ci && npm test && npm run build
+          npm install -g npm@11.21.3 # trusted publishing needs npm 11.5 or later
+          npm publish --provenance --access public
+      - name: PyPI
+        working-directory: python
+        run: |
+          uv sync --locked && uv run pytest && uv build
+          uv publish --trusted-publishing always
